@@ -18,6 +18,19 @@ it can cover the edge cases (oversized images, unsupported formats, byte-stabili
 prefix) that would be absurd to spend tokens on. `assumptions.py` is only for claims about the
 *outside world*.
 
+## Isolated keyless upgrade checks
+
+Even `--offline` invokes `auth status`, so do not run it against a real credential home when only
+keyless checks are authorized. Install the CLI under a temporary prefix (not globally), then run
+with `env -i`, a fresh `HOME` and `CLAUDE_CONFIG_DIR`, and `CLAUDE_BIN` pointing to that isolated
+native binary. Set `DISABLE_AUTOUPDATER=1` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1`.
+The local fake-backend checks use a dummy API key and never need paid inference. The full suite
+without `--offline` needs explicit authorization: it sends real model requests.
+
+`python -m unittest discover -s tests -t .` also runs the keyless JavaScript preload regression
+when Node is available; `node tests/test_preload.cjs` runs it separately. Production remains
+Node-free. See [the current upgrade report](CLI-UPGRADE.md) for qualification and release limits.
+
 ## Assumption integration tests
 
 The proxy is built on ~30 empirically discovered behaviours of the Claude Code CLI and the

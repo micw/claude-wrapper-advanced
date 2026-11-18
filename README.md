@@ -31,13 +31,14 @@ genuine drop-in OpenAI backend:
 - **Per-request effort control** — OpenAI `reasoning_effort`, OpenRouter `reasoning.effort`, or a
   model-name suffix like `opus:max` (the model picker doubles as an effort selector).
 - **Explicit model list** — a finite, hand-kept registry (`app/config.py`), exposed without the
-  `claude-` prefix: `fable-5-1`, `fable-5`, `opus-5-5`, `opus-5`, `opus-4-8`, `sonnet-5`,
-  `sonnet-4-6`, `haiku-4-5`, plus the
+  `claude-` prefix: `fable-5-2`, `fable-5-1`, `fable-5`, `opus-5-5`, `opus-5`, `opus-4-8`,
+  `sonnet-5-5`, `sonnet-5`, `sonnet-4-6`, `haiku-5-5`, `haiku-4-5`, plus the
   aliases `opus`/`sonnet`/`fable`/`haiku` resolved *by us* — CLI aliases drift with the CLI version.
   An unknown model is a **404 `model_not_found`**, an unsupported effort a **400 `invalid_value`**
   naming the valid levels; neither silently falls back to a default. Effort levels and their native
-  defaults are model-specific (Opus 5.5 defaults to `medium`, the older effort-capable models to
-  `high`; no `xhigh` before Opus 4.7, none at all on Haiku), and `/v1/models` declares them
+  defaults follow Claude Code rather than bare API defaults: Fable 5.2, Opus 5.5, Sonnet 5.5,
+  and Haiku 5.5 all default to `medium` and support all five effort levels; Haiku 4.5 has none.
+  Family aliases select these latest versions, and `/v1/models` declares them
   OpenRouter-style (`supported_efforts`, `default_effort`, `context_length`, `name`).
 - **Chat-shaped system prompt** — the CLI's default prompt frames the model as a terminal/coding
   agent with file & shell tools that don't exist here (1.4k token on Opus, 6.6k on Sonnet/Haiku).
@@ -185,9 +186,10 @@ Until authenticated, `/v1/*` requests return **503** with a clear message, and `
 reports `"authenticated": false`. The published port is `127.0.0.1:${PROXY_PORT:-8000}` (localhost
 only).
 
-**The bundled CLI is pinned (`CLAUDE_VERSION=2.1.281`) on purpose** — only versions the assumption
-tests have passed on get shipped. To move the pin up, vet the new version first, then bump it in the
-Dockerfile:
+**The bundled CLI is pinned (`CLAUDE_VERSION=2.1.327`) on purpose.** Keyless offline assumptions
+passed with an isolated, logged-out home; paid backend checks require separate authorization before
+rollout. See [upgrade evidence and remaining checks](tests/CLI-UPGRADE.md). To evaluate another CLI,
+install it locally (never upgrade the production/global CLI), then run the reviewed suite:
 
 ```bash
 npm install @anthropic-ai/claude-code@<x.y.z> --prefix /tmp/cli

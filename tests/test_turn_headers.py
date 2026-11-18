@@ -1,7 +1,10 @@
 """Dedicated-fd capture plumbing; real subprocess, no Claude/backend/tokens."""
 import asyncio
 import json
+import shutil
+import subprocess
 import sys
+from pathlib import Path
 import unittest
 
 from app import limits, wire
@@ -16,6 +19,13 @@ HEADERS = {
     "anthropic-ratelimit-unified-7d-utilization": "0.34",
     "anthropic-ratelimit-unified-7d-reset": "1788631200",
 }
+
+
+class PreloadTransports(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "Node is needed only for the keyless preload test")
+    def test_global_and_session_fetch(self):
+        subprocess.run(["node", str(Path(__file__).with_name("test_preload.cjs"))],
+                       check=True, capture_output=True, timeout=10)
 
 
 class CapturePipe(unittest.IsolatedAsyncioTestCase):

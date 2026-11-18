@@ -51,15 +51,15 @@ function limitHeaders(headers) {
   return result;
 }
 
-if (typeof originalFetch === 'function' && Number.isInteger(fd) && fd >= 0) {
-  globalThis.fetch = async function capturedFetch(input, init) {
+function captureFetch(fetch) {
+  return async function capturedFetch(input, init) {
     const url = requestUrl(input);
-    if (!url || url.pathname !== '/v1/messages') return originalFetch.call(this, input, init);
+    if (!url || url.pathname !== '/v1/messages') return fetch.call(this, input, init);
 
     const id = ++sequence;
     emit({kind: 'request', id, model: requestModel(init)});
     try {
-      const response = await originalFetch.call(this, input, init);
+      const response = await fetch.call(this, input, init);
       emit({kind: 'response', id, status: response.status, headers: limitHeaders(response.headers)});
       return response;
     } catch (error) {
@@ -67,5 +67,33 @@ if (typeof originalFetch === 'function' && Number.isInteger(fd) && fd >= 0) {
       throw error;
     }
   };
+}
+
+if (typeof originalFetch === 'function' && Number.isInteger(fd) && fd >= 0) {
+  globalThis.fetch = captureFetch(originalFetch);
+  // Since 2.1.327 the CLI can use a dedicated Bun FetchSession pool instead of
+  // global fetch. Its prototype fetch getter is non-configurable, but sessions
+  // are extensible and the constructor is writable. Preserve native construction,
+  // TLS/pool options, close(), identity and response bodies; observe only fetch.
+  if (typeof Bun !== 'undefined' && typeof Bun.FetchSession === 'function') {
+    try {
+      Bun.FetchSession = new Proxy(Bun.FetchSession, {
+        construct(target, args, newTarget) {
+          const session = Reflect.construct(target, args, newTarget);
+          try {
+            const fetch = session.fetch;
+            if (typeof fetch === 'function') {
+              Object.defineProperty(session, 'fetch', {value: captureFetch(fetch)});
+            }
+          } catch {
+            // A future runtime may seal sessions. Keep inference working.
+          }
+          return session;
+        },
+      });
+    } catch {
+      // A future runtime may make the constructor read-only.
+    }
+  }
   emit({kind: 'preload_ready'});
 }

@@ -10,7 +10,7 @@ _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # Die Version wird mit dem Git-Tag mitgeführt (ab 1.6.0; davor stand sie auf 1.3.2, während
 # die Tags schon bei 1.5.2 lagen — die Tags waren und bleiben die Wahrheit).
 SERVICE = "claude-wrapper-advanced"
-VERSION = "1.12.0"
+VERSION = "1.13.0"
 
 
 def _truthy(v) -> bool:
@@ -30,11 +30,17 @@ _EFF4 = ("low", "medium", "high", "max")      # 'xhigh' gibt es erst ab Opus 4.7
 # input modalities, and the model's native default effort.
 # Cutoff wird im Replace-Modus mitgegeben, weil der CLI-Default — der ihn sonst pro Modell
 # liefert — dann weg ist und das Modell seine eigene Grenze sonst ~1 Jahr zu früh rät.
-# Werte aus dem CLI-Default abgelesen (tests/assumptions.py::model.registry gleicht sie ab);
+# Existing values were read from CLI defaults; the 5.2/5.5 additions use official model docs
+# and Claude Code's effort defaults, NOT bare API defaults (tests/CLI-UPGRADE.md).
+# Backend registry checks still require authorization.
+# tests/assumptions.py::model.registry checks concrete model acceptance;
 # None = die CLI nennt für dieses Modell keinen Cutoff (z.B. Opus 5) -> wir nennen auch keinen.
 # Pflege bei Modell-Releases, dieselbe Kadenz wie die Modell-Liste selbst.
 MODELS = {
     # external ID       CLI model               display        context      effort  cutoff           input              default
+    "fable-5-2":  ("claude-fable-5-2",   "Fable 5.2",   1_000_000, _EFF5, "June 2026",       ("text", "image"), "medium"),
+    "sonnet-5-5": ("claude-sonnet-5-5",  "Sonnet 5.5",  1_000_000, _EFF5, "June 2026",       ("text", "image"), "medium"),
+    "haiku-5-5":  ("claude-haiku-5-5",   "Haiku 5.5",   1_000_000, _EFF5, "June 2026",       ("text", "image"), "medium"),
     "fable-5-1":  ("claude-fable-5-1",   "Fable 5.1",   1_000_000, _EFF5, "June 2026",       ("text", "image"), "high"),
     "opus-5-5":   ("claude-opus-5-5",    "Opus 5.5",    1_000_000, _EFF5, "June 2026",       ("text", "image"), "medium"),
     "opus-5":     ("claude-opus-5",      "Opus 5",      1_000_000, _EFF5, None,              ("text", "image"), "high"),
@@ -45,8 +51,8 @@ MODELS = {
     "haiku-4-5":  ("claude-haiku-4-5",   "Haiku 4.5",     200_000, (),    "February 2025",   ("text", "image"), None),
 }
 
-ALIASES = {"opus": "opus-5-5", "sonnet": "sonnet-5",
-           "haiku": "haiku-4-5", "fable": "fable-5-1"}
+ALIASES = {"opus": "opus-5-5", "sonnet": "sonnet-5-5",
+           "haiku": "haiku-5-5", "fable": "fable-5-2"}
 # 'best' bewusst nicht: der CLI-Alias bedeutet "Fable, wo verfügbar, sonst neuestes Opus" —
 # eine statische Abbildung verliert diese Fallback-Semantik und dupliziert nur 'fable'.
 
@@ -54,6 +60,7 @@ ALIASES = {"opus": "opus-5-5", "sonnet": "sonnet-5",
 # dasselbe `7d_oi`-Fenster (identischer Reset/Füllstand); die Probe nimmt den ersten, also
 # neuesten Registry-Eintrag der Gruppe. /wire/v1/models exponiert diese Relation ebenfalls.
 MODEL_LIMIT_GROUPS = {
+    "fable-5-2": ("fable",),
     "fable-5-1": ("fable",),
     "fable-5": ("fable",),
 }

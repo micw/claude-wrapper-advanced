@@ -316,6 +316,22 @@ class TestPureHelpers(unittest.TestCase):
         self.assertEqual(resolve_model("")[1], settings.aliases.get(settings.default_model,
                                                                     settings.default_model))
 
+    def test_latest_model_metadata_and_aliases(self):
+        for alias, model, default in (("fable", "fable-5-2", "medium"),
+                                      ("sonnet", "sonnet-5-5", "medium"),
+                                      ("haiku", "haiku-5-5", "medium")):
+            with self.subTest(model=model):
+                self.assertEqual(resolve_model(alias)[:2], ("claude-" + model, model))
+                entry = settings.models[model]
+                self.assertEqual(entry[2], 1_000_000)
+                self.assertEqual(entry[3], ("low", "medium", "high", "xhigh", "max"))
+                self.assertEqual(entry[4:], ("June 2026", ("text", "image"), default))
+                self.assertEqual(resolve_request(model + ":max", {})[2], "max")
+        self.assertEqual(settings.model_limit_groups["fable-5-2"], ("fable",))
+        # Explicit historical names stay stable when family aliases advance.
+        for model in ("fable-5-1", "sonnet-5", "haiku-4-5"):
+            self.assertEqual(resolve_model(model)[:2], ("claude-" + model, model))
+
     def test_unknown_model_is_404(self):
         for bad in ("gpt-4o", "claude-opus-4-8", "opus[1m]", "opus[2m]", "claude-erfunden-9"):
             with self.assertRaises(ApiError) as cm:

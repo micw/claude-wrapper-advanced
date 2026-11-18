@@ -43,7 +43,7 @@ def model_key(name):
     # Internal side calls can use a dated concrete id such as haiku-4-5-20251001.
     for key, spec in settings.models.items():
         cli = spec[0].lower().removeprefix("claude-")
-        if n == cli or n.startswith(cli + "-"):
+        if n == spec[1].lower() or n == cli or n.startswith(cli + "-"):
             return key
     for cand in (n, n.replace(" ", "-"), n.split()[0] if n.split() else n):
         if cand in settings.models:
