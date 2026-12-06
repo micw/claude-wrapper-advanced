@@ -198,8 +198,11 @@ def messages_to_prompt(messages):
         tool_name = id_to_name.get(messages[-1].get("tool_call_id"), "tool")
         closing = (
             f"\n\nThe latest item above is the completed output of {tool_name}, which has "
-            "already run for this request. Answer from that result now; do not run the same "
-            "tool again unless the user explicitly asks for fresh data."
+            "already run for this request. Use that result to continue the user's task. "
+            "If work remains, call the tools needed for the next step, including the same "
+            "tool when it serves a new purpose. Do not repeat a completed call just to "
+            "recover the same result. Give a final answer when the task is complete or "
+            "you cannot proceed without the user's input."
         )
     else:
         closing = "\n\nRespond to the latest message now."

@@ -149,7 +149,11 @@ class TestTextOnly(Base):
         self.assertIn("Assistant: [called tool get_weather with arguments", t[3])
         self.assertIn("Tool get_weather returned: 18C", t[4], "tool_call_id resolves to the name")
         self.assertIn("completed output of get_weather", t[-1])
-        self.assertIn("do not run the same tool again", t[-1])
+        self.assertIn("If work remains, call the tools needed for the next step", t[-1])
+        self.assertIn("tool when it serves a new purpose", t[-1])
+        self.assertIn("Do not repeat a completed call just to recover the same result", t[-1])
+        self.assertIn("Give a final answer when the task is complete", t[-1])
+        self.assertNotIn("Answer from that result now", t[-1])
 
     def test_history_blocks_are_append_stable(self):
         """THE caching invariant: an extra turn must not touch earlier blocks byte-for-byte."""
